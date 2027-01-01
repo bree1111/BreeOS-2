@@ -21,7 +21,7 @@ struct Ev { K k; char c = 0; };
 struct Settings {
     uint8_t brightness = 40, volume = 128, accent = 0;
     uint8_t sleepIdx = 2, hiberIdx = 2, shake = 1;
-    uint8_t h12 = 0, fahrenheit = 1, rot = 1, theme = 0, lockStyle = 0;
+    uint8_t h12 = 0, fahrenheit = 1, rot = 0, theme = 0, lockStyle = 0;
     void load();
     void save();
 };

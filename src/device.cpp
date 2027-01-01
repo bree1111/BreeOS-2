@@ -157,7 +157,7 @@ struct Reset : App {
         uint8_t rotation = cfg.rot;                       // keep the screen the right way up
         nvs_flash_erase();
         nvs_flash_init();
-        Preferences p; p.begin("os", false); p.putUChar("rot", rotation); p.end();
+        Preferences p; p.begin("os", false); p.putUChar("rot2", rotation); p.end();
         ESP.restart();
     }
     void key(const Ev& e) override {

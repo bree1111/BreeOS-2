@@ -7,7 +7,7 @@
 #include "usbtype.h"
 #include "shot.h"
 
-#define SCREEN_ROTATION 1   // change if the picture is sideways
+#define SCREEN_ROTATION 0   // Tab on the lock screen overrides this
 #include <SPI.h>
 #include <esp_sleep.h>
 #include <driver/gpio.h>
@@ -40,7 +40,7 @@ void Settings::load() {
     Preferences p; p.begin("os", true);
     brightness = p.getUChar("bri2", brightness);   // new key so the dim default applies on update
     h12 = p.getUChar("h12", h12) & 1; fahrenheit = p.getUChar("degf", fahrenheit) & 1;
-    rot = p.getUChar("rot", SCREEN_ROTATION) & 3; volume = p.getUChar("vol", volume);
+    rot = p.getUChar("rot2", SCREEN_ROTATION) & 3; volume = p.getUChar("vol", volume);
     accent = p.getUChar("acc", accent) % ACCENTS;
     sleepIdx = p.getUChar("slp", sleepIdx) % 5; hiberIdx = p.getUChar("hib", hiberIdx) % 4;
     shake = p.getUChar("shk", shake) & 1;
@@ -51,7 +51,7 @@ void Settings::load() {
 void Settings::save() {
     Preferences p; p.begin("os", false);
     p.putUChar("bri2", brightness);
-    p.putUChar("h12", h12); p.putUChar("degf", fahrenheit); p.putUChar("rot", rot); p.putUChar("vol", volume); p.putUChar("acc", accent);
+    p.putUChar("h12", h12); p.putUChar("degf", fahrenheit); p.putUChar("rot2", rot); p.putUChar("vol", volume); p.putUChar("acc", accent);
     p.putUChar("slp", sleepIdx); p.putUChar("hib", hiberIdx);
     p.putUChar("shk", shake); p.putUChar("thm", theme); p.putUChar("lks", lockStyle);
     p.end();
