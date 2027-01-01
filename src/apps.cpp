@@ -372,8 +372,7 @@ struct SettingsApp : App {
     ListView list;
     uint32_t asideAt = 0;
     const char* title() override { return "Settings"; }
-    void enter() override { list.setCount(17); }
-    static void saveSsid(const String& s) { net::setSsid(s); }
+    void enter() override { list.setCount(18); }
     static void savePass(const String& s) { net::setPass(s); }
     static void saveCity(const String& s) { weather::setCity(s); net::requestSync(true); }
     void leave() override { cfg.save(); }
@@ -389,7 +388,8 @@ struct SettingsApp : App {
                 else { asideAt = 0; int n = vault::setAside(SD); toast(n ? String(n) + " file(s) set aside" : String("No locked files found")); }
                 return;
             }
-            if (list.sel == 6) { editor.open("Wi-Fi name", net::ssid(), saveSsid, false, 32); return; }
+            if (list.sel == 6) { openApp(wifiApp()); return; }
+            if (list.sel == 17) { openApp(resetApp()); return; }
             if (list.sel == 7) { editor.open("Wi-Fi password", "", savePass, false, 63); return; }
             if (list.sel == 9) { net::requestSync(true); if (net::syncing()) toast("Syncing..."); return; }
         }
@@ -431,6 +431,7 @@ struct SettingsApp : App {
             case 14: return String("Theme   < ") + THEME_NAMES[cfg.theme] + " >";
             case 15: { static const char* LS[] = {"classic", "ring", "stacked"}; return String("Lock screen   < ") + LS[cfg.lockStyle] + " >"; }
             case 16: return "Set aside locked files";
+            case 17: return "Reset device...";
             default: return "";
         }
     }

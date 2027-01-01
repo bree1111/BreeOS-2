@@ -111,6 +111,8 @@ bool dismissReminder();
 void editText(const char* title, const String& initial, void (*save)(const String&), int max);
 bool writePlain(const String& path, const String& data);   // never encrypted (music lists)
 App* calendarApp();
+App* wifiApp();
+App* resetApp();
 App* booksApp();
 App* qrApp();
 App* passwordsApp();
