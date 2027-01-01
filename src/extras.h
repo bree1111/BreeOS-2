@@ -23,6 +23,7 @@ void requestSync(bool force = false);
 void update();             // non-blocking sync state machine
 void stopSync();
 bool syncing();
+void yieldMemory();        // stop Wi-Fi so a decoder has room
 const char* zoneName();
 void cycleZone(int d);
 String ssid();

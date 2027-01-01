@@ -67,6 +67,7 @@ static void makeCanvas(bool low) {          // 8-bit colour needs 32 KB less
 }
 // measured decoder use: mp3 35K, flac 90-100K, ogg 160K
 void freeMemoryFor(const String& ext) {
+    net::yieldMemory();                     // Wi-Fi from the startup sync takes tens of KB
     size_t want = ext == "ogg" ? 200000 : ext == "flac" ? 140000 : 60000;
     if (!lowColor && (ESP.getFreeHeap() < want || (ext == "flac" && ESP.getMaxAllocHeap() < 50000))) makeCanvas(true);
 }

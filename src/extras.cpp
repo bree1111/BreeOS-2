@@ -62,6 +62,13 @@ void setSsid(const String& s) { setPref("ssid", s); }
 void setPass(const String& s) { setPref("pass", s); }
 String pass() { return pref("pass"); }
 bool syncing() { return busy; }
+static bool retryLater = false;
+void yieldMemory() {                  // music comes first; sync again once it stops
+    if (!busy) return;
+    stopSync();
+    retryLater = true;
+    delay(50);                        // let the weather task's stack be freed
+}
 void stopSync() {
     if (!busy) return;
     weather::stopFetch();
@@ -86,6 +93,7 @@ void requestSync(bool force) {
     started = millis();
 }
 void update() {
+    if (!busy && retryLater && !audio::playing()) { retryLater = false; requestSync(); }
     if (!busy) return;
     if (fetched) { if (!weather::fetching()) stopSync(); return; }
     bool synced = sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED;
