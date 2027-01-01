@@ -1,4 +1,20 @@
+# BreeOS 2
 
+A pocket operating system for the **M5Stack Cardputer ADV**: music, notes, planning, books, encrypted logins and more
+on a 240x135 screen and a thumb keyboard, with animated transitions and a dim, black-first look.
+
+> **Status: v0.6, early.** It builds, and several parts have been tested in an emulator. Many screens have had
+> little or no testing on real hardware. Keep backups of anything you care about.
+
+## Contents
+- [Features](#features)
+- [Hardware](#hardware)
+- [Install](#install)
+- [microSD card](#microsd-card)
+- [Controls](#controls)
+- [Apps](#apps)
+- [Security](#security)
+- [Power and sleep](#power-and-sleep)
 - [Troubleshooting](#troubleshooting)
 - [Project layout](#project-layout)
 - [Credits and licensing](#credits-and-licensing)
