@@ -76,6 +76,7 @@ Folders are created automatically.
 | `/music/playlists` | `.m3u` playlists |
 | `/recordings` | Voice recordings |
 | `/books` | `.epub` and `.txt` books |
+| `/screenshots` | Screenshots (they are not encrypted) |
 | `/bree` | Notes, to-dos, contacts, events, saved logins |
 
 ## Controls
@@ -86,6 +87,7 @@ Folders are created automatically.
 | `` ` `` | Back (also saves in editors) |
 | Del, twice | Delete the selected item |
 | G0 | Sleep or wake |
+| Ctrl + P | Screenshot, saved to `/screenshots` as BMP |
 
 - On the home screen, start typing to search apps, songs, contacts, to-dos and notes.
 - While typing text, hold **Fn** with `;` `.` `,` `/` to move the cursor.

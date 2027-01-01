@@ -5,6 +5,7 @@
 #include "vault.h"
 #include "alarms.h"
 #include "usbtype.h"
+#include "shot.h"
 
 #define SCREEN_ROTATION 1   // change if the picture is sideways
 #include <SPI.h>
@@ -147,6 +148,23 @@ static void drawToast() {
     gfx.setTextDatum(top_left);
 }
 
+// ---------- screenshots ----------
+static bool shotWanted = false;
+static void saveShot() {
+    shotWanted = false;
+    if (!sdReady()) { toast("No microSD card"); return; }
+    SD.mkdir("/screenshots");
+    char path[40];
+    int n = 1;
+    for (; n < 1000; n++) { snprintf(path, sizeof(path), "/screenshots/shot%03d.bmp", n); if (!SD.exists(path)) break; }
+    if (n == 1000) { toast("Screenshot folder is full"); return; }
+    File f = SD.open(path, FILE_WRITE);
+    bool ok = f && writeBmp(gfx, f);
+    if (f) f.close();
+    if (!ok) SD.remove(path);
+    toast(ok ? String("Saved shot") + n + ".bmp" : String("Screenshot failed"));
+}
+
 // ---------- launcher ----------
 struct Launcher : App {
     static constexpr int N = 16;
@@ -270,6 +288,8 @@ static void render() {
         lock::draw();
         statusBar("");
         alarms::draw();
+        if (shotWanted) saveShot();
+        drawToast();
         gfx.pushSprite(0, 0);
         return;
     }
@@ -292,6 +312,7 @@ static void render() {
     if (!top()->fullScreen() || trans < 1.f) statusBar(top()->title());
     drawReminder();
     alarms::draw();
+    if (shotWanted) saveShot();          // before the toast, so it stays out of the picture
     drawToast();
     gfx.pushSprite(0, 0);
 }
@@ -402,6 +423,13 @@ static void pollKeys() {
         lastInput = millis();
         if (!kb.isPressed()) { held = ""; heldSpecial = false; repeating = false; return; }
         auto s = kb.keysState();
+        if (s.ctrl) {                       // Ctrl+P = screenshot, on any screen
+            for (char c : s.word) if (c == 'p' || c == 'P') {
+                if (held.indexOf(c) < 0) shotWanted = true;
+                held = "pP"; repeating = false;
+                return;
+            }
+        }
         bool special = s.enter || s.del || s.tab || s.up || s.down || s.left || s.right || s.esc;
         if (special && !heldSpecial) {
             if (s.esc) emit({K::Back}); else if (s.up) emit({K::Up}); else if (s.down) emit({K::Down});
