@@ -1,4 +1,4 @@
-# BreeOS-2
+# BreeOS 2
 
 A pocket operating system for the **M5Stack Cardputer ADV**: music, notes, planning, books, encrypted logins and more
 on a 240x135 screen and a thumb keyboard, with animated transitions and a dim, black-first look.
@@ -53,9 +53,18 @@ The first build downloads the toolchain and libraries, so it takes a while. Libr
 **On Linux**, if you get a permissions or protocol error, install
 [PlatformIO's udev rules](https://docs.platformio.org/en/latest/core/installation/udev-rules.html).
 
+### Prebuilt files
+| File | Use with |
+|---|---|
+| `BreeOS2-M5Burner.bin` | M5Burner or a web flasher, written at `0x0` |
+| `BreeOS2-Launcher.bin` | Launcher: copy to the SD card and install from its menu |
+
+**Flashing the M5Burner file erases the password and settings.** If you have encrypted files, remove the password first.
+Installing through Launcher has not been tested.
+
 ### First run
 1. If the picture is sideways, press **Tab** on the lock screen until it's upright.
-2. In **Settings**, set the Wi-Fi name and password, time zone and city, then **Sync now**.
+2. In **Settings**, choose your Wi-Fi network, time zone and city, then **Sync now**.
 3. Optional: set a password (there is no recovery, see [Security](#security)).
 
 ## microSD card
@@ -154,7 +163,17 @@ and the on-screen code. It uses plain HTTP, so use it only on a network you trus
 
 ### Settings
 Brightness, volume, accent, theme, lock screen style, sleep and hibernate times, password, Wi-Fi, time zone,
-clock format, city, temperature unit, shake to skip, and **Set aside locked files**.
+clock format, city, temperature unit, shake to skip, **Set aside locked files** and **Reset device**.
+
+**Wi-Fi** lists nearby networks (`r` rescans). Pick one and type its password; it is saved once the connection works.
+"Other network..." is for hidden networks.
+
+**Reset device** clears the password and all settings (screen rotation is kept). Type `reset` to confirm.
+- *Keep my files:* notes, to-dos, contacts and events are saved unencrypted. **Saved logins are deleted.**
+- *Erase my files:* also deletes everything in `/bree`. Music, books and recordings stay.
+
+There is no reset from the lock screen. If you forget the password, reinstalling after `pio run -t erase`
+removes it, but the encrypted files stay unreadable.
 
 ## Security
 With a password set:
