@@ -427,6 +427,11 @@ static void pollKeys() {
         if (!kb.isPressed()) { held = ""; heldSpecial = false; repeating = false; return; }
         auto s = kb.keysState();
         if (s.ctrl) {                       // Ctrl+P = screenshot, Ctrl+M = memory report
+            for (char c : s.word) if (c == ' ' || c == 'x' || c == 'X') {    // music controls
+                if (held.indexOf(c) < 0) musicKey(c != ' ');
+                held = " xX"; repeating = false;
+                return;
+            }
             for (char c : s.word) if (c == 'm' || c == 'M') {
                 if (held.indexOf(c) < 0) { mem::mark("ctrl+m"); mem::snapshot(); toast(sdReady() && mem::write(SD) ? "Saved memory.txt" : "No microSD card"); }
                 held = "mM"; repeating = false;

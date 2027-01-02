@@ -172,7 +172,7 @@ bool play(const String& path, uint32_t fromByte, uint32_t fromSec) {
     xSemaphoreGive(lock);
     return ok;
 }
-void stop() { xSemaphoreTake(lock, portMAX_DELAY); release(); finished = false; xSemaphoreGive(lock); }
+void stop() { xSemaphoreTake(lock, portMAX_DELAY); release(); finished = false; prog = 0; baseSec = 0; out->frames = 0; xSemaphoreGive(lock); }
 void togglePause() { if (isLoaded) isPaused = !isPaused; }
 bool playing() { return isLoaded; }
 bool paused() { return isPaused; }

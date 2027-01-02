@@ -166,6 +166,18 @@ struct Music : App {
     // Recorder calls this when it takes over the speaker
     void release() { saveResume(); mine = false; now = false; }
 
+    // pause or carry on; after a stop, the same song starts from the top
+    void toggle() {
+        if (audio::playing()) { audio::togglePause(); saveResume(); }
+        else if (mine && cur >= 0 && !queue.empty()) play(cur);
+    }
+    void stopSong() {
+        if (!audio::playing()) return;
+        saveResume();                // "Resume" in the menu still goes back to here
+        audio::stop();
+        problem = "";
+        toast("Stopped");
+    }
     void volume(int d) {
         cfg.volume = constrain(cfg.volume + d, 0, 255);
         M5Cardputer.Speaker.setVolume(cfg.volume);
@@ -187,7 +199,8 @@ struct Music : App {
         bool ch = e.k == K::Char;
         if (now) {
             if (e.k == K::Back) now = false;
-            else if (e.k == K::Enter || (ch && e.c == ' ')) { if (audio::playing()) { audio::togglePause(); saveResume(); } else play(cur); }
+            else if (e.k == K::Enter || (ch && e.c == ' ')) toggle();
+            else if (ch && e.c == 'x') stopSong();
             else if (e.k == K::Left) step(-1);
             else if (e.k == K::Right) step(1);
             else if (e.k == K::Up) volume(16);
@@ -210,6 +223,8 @@ struct Music : App {
             return;
         }
         if (e.k == K::Right && mine && audio::playing()) { now = true; return; }
+        if (ch && e.c == ' ') { toggle(); return; }
+        if (ch && e.c == 'x') { stopSong(); return; }
         if (ch && e.c == 'n' && (view == LISTS || view == PICK)) { editText("Playlist name", "", newList, 30); return; }
         if (list.key(e)) return;
         int i = list.sel;
@@ -328,7 +343,7 @@ struct Music : App {
             gfx.fillRoundRect(ox + 12, y + 122, 216, 4, 2, C_CARD);
             gfx.fillRoundRect(ox + 12, y + 122, (int)(216 * audio::progress()), 4, 2, C_TEXT);
             if (problem.length()) { gfx.setTextColor(C_RED); gfx.drawString(problem, ox + 12, y + 70); }
-            else if (audio::paused()) { gfx.setTextColor(accentColor()); gfx.drawString("paused", ox + 76, y + 70); }
+            else if (audio::paused() || !audio::playing()) { gfx.setTextColor(accentColor()); gfx.drawString(audio::playing() ? "paused" : "stopped", ox + 76, y + 70); }
         }
     }
 } music;
@@ -462,6 +477,9 @@ struct Recorder : App {
 }  // namespace
 
 App* musicApp() { return &music; }
+void musicKey(bool stop) {            // Ctrl+Space and Ctrl+X, from any screen
+    if (stop) music.stopSong(); else music.toggle();
+}
 void musicRelease() { music.release(); }
 void musicLibrary(std::vector<String>& out) {
     if (sdReady()) scan("/music", out, 2);

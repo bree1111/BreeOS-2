@@ -3,7 +3,7 @@
 A pocket operating system for the **M5Stack Cardputer ADV**: music, notes, planning, books, encrypted logins and more
 on a 240x135 screen and a thumb keyboard, with animated transitions and a dim, black-first look.
 
-> **Status: v0.7, early.** It builds, and several parts have been tested in an emulator. Many screens have had
+> **Status: v0.6, early.** It builds, and several parts have been tested in an emulator. Many screens have had
 > little or no testing on real hardware. Keep backups of anything you care about.
 
 ## Contents
@@ -88,6 +88,8 @@ Folders are created automatically.
 | Del, twice | Delete the selected item |
 | G0 | Sleep or wake |
 | Ctrl + P | Screenshot, saved to `/screenshots` as BMP |
+| Ctrl + Space | Pause or resume music, from any screen |
+| Ctrl + X | Stop music, from any screen |
 | Ctrl + M | Memory report, saved to `/memory.txt` (also written when a song fails) |
 
 - On the home screen, start typing to search apps, songs, contacts, to-dos and notes.
@@ -100,7 +102,7 @@ Menu: Resume, All songs, Favorites, Playlists.
 
 | Where | Keys |
 |---|---|
-| Now playing | Space pause, `,` `/` previous/next, `;` `.` volume, `s` shuffle, `r` repeat, `t` sleep timer |
+| Now playing | Space pause, `x` stop, `,` `/` previous/next, `;` `.` volume, `s` shuffle, `r` repeat, `t` sleep timer |
 | Now playing or a song list | `f` favorite, `a` add to playlist |
 | Playlists | `n` new, Del twice to remove |
 

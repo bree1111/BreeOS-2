@@ -128,5 +128,6 @@ App* notesApp();
 App* todoApp();
 App* contactsApp();
 App* musicApp();
+void musicKey(bool stop);       // pause/resume or stop from anywhere
 App* recorderApp();
 App* settingsApp();
