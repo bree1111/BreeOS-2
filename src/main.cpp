@@ -6,6 +6,7 @@
 #include "alarms.h"
 #include "usbtype.h"
 #include "shot.h"
+#include "memreport.h"
 
 #define SCREEN_ROTATION 0   // Tab on the lock screen overrides this
 #include <SPI.h>
@@ -68,8 +69,8 @@ static void makeCanvas(bool low) {          // 8-bit colour needs 32 KB less
 // measured decoder use: mp3 35K, flac 90-100K, ogg 160K
 void freeMemoryFor(const String& ext) {
     net::yieldMemory();                     // Wi-Fi from the startup sync takes tens of KB
-    size_t want = ext == "ogg" ? 200000 : ext == "flac" ? 140000 : 60000;
-    if (!lowColor && (ESP.getFreeHeap() < want || (ext == "flac" && ESP.getMaxAllocHeap() < 50000))) makeCanvas(true);
+    size_t want = ext == "ogg" ? 200000 : 60000;
+    if (!lowColor && (ext == "flac" || ESP.getFreeHeap() < want)) makeCanvas(true);   // FLAC always needs the room
 }
 
 // ---------- helpers ----------
@@ -392,6 +393,7 @@ static void goToSleep() {
     fade(0, cfg.brightness);
     flushKeys();
     lastInput = millis();
+    if (sdReady()) mem::mark("sd card");
     net::requestSync();
 }
 
@@ -424,7 +426,12 @@ static void pollKeys() {
         lastInput = millis();
         if (!kb.isPressed()) { held = ""; heldSpecial = false; repeating = false; return; }
         auto s = kb.keysState();
-        if (s.ctrl) {                       // Ctrl+P = screenshot, on any screen
+        if (s.ctrl) {                       // Ctrl+P = screenshot, Ctrl+M = memory report
+            for (char c : s.word) if (c == 'm' || c == 'M') {
+                if (held.indexOf(c) < 0) { mem::mark("ctrl+m"); mem::snapshot(); toast(sdReady() && mem::write(SD) ? "Saved memory.txt" : "No microSD card"); }
+                held = "mM"; repeating = false;
+                return;
+            }
             for (char c : s.word) if (c == 'p' || c == 'P') {
                 if (held.indexOf(c) < 0) shotWanted = true;
                 held = "pP"; repeating = false;
@@ -471,18 +478,24 @@ static void bootAnimation() {
 
 void setup() {
     auto m5cfg = M5.config();
+    mem::mark("power on");
     M5Cardputer.begin(m5cfg, true);
+    mem::mark("hardware ready");
     pinMode(0, INPUT_PULLUP);
     cfg.load();
     M5Cardputer.Display.setRotation(cfg.rot);
     M5Cardputer.Display.setBrightness(cfg.brightness);
     gfx.setColorDepth(16);
     if (!gfx.createSprite(SW, SH)) { M5Cardputer.Display.print("Out of memory"); while (true) delay(1000); }
+    mem::mark("screen buffer");
     audio::begin();
+    mem::mark("audio");
     weather::begin();
     alarms::begin();
     lock::begin();
+    mem::mark("apps");
     usbtype::begin();
+    mem::mark("usb keyboard");
     lock::engage();
     M5Cardputer.Speaker.setVolume(cfg.volume);
     stack_.push_back(&launcher);
@@ -519,6 +532,8 @@ void loop() {
     else { top()->update(dt); if (!top()->keepAwake()) checkReminders(); }   // never beep over the mic
     if (lock::locked() || top() != musicApp()) musicApp()->update(0);   // auto-advance in background
     net::update();
+    static bool wasSyncing = false;
+    if (net::syncing() != wasSyncing) { wasSyncing = !wasSyncing; mem::mark(wasSyncing ? "wifi on" : "wifi off"); }
     if (lowColor && !audio::playing()) makeCanvas(false);     // full colour again
     alarms::update();
     if (alarms::ringing()) lastInput = millis();

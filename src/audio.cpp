@@ -1,9 +1,10 @@
 #include "audio.h"
 #include "core.h"
 #include "vorbis.h"
+#include "memreport.h"
 #include <AudioFileSourceFS.h>
 #include <AudioGeneratorMP3.h>
-#include <AudioGeneratorFLAC.h>
+#include "flac_lite.h"
 #include <AudioGeneratorWAV.h>
 #include <AudioGeneratorAAC.h>
 
@@ -41,12 +42,42 @@ public:
 };
 
 M5Out* out;
-AudioFileSourceFS* src = nullptr;
+AudioFileSource* src = nullptr;
 AudioGenerator* gen = nullptr;
 SemaphoreHandle_t lock;          // guards src/gen
 volatile bool isLoaded = false, isPaused = false, finished = false, failed = false;
 volatile float prog = 0;
 volatile uint32_t bytePos = 0, baseSec = 0;
+
+String reason, kind;
+uint32_t blockAtStart = 0;             // why the last file didn't play
+uint32_t freeAtStart = 0;
+
+// what the file really is, when that explains a refusal
+String describe(const String& path, const String& e) {
+    File f = SD.open(path);
+    if (!f) return "can't open the file";
+    uint8_t h[64] = {0};
+    size_t n = f.read(h, sizeof(h));
+    f.close();
+    if (!n) return "file is empty";
+    if (e == "ogg" && n > 36 && !memcmp(h + 28, "OpusHead", 8)) return "Opus isn't supported";
+    if (e == "ogg" && memcmp(h, "OggS", 4)) return "not a real OGG file";
+    if (e == "flac" && n > 22 && !memcmp(h, "fLaC", 4)) {
+        uint32_t block = h[10] << 8 | h[11], rate = h[18] << 12 | h[19] << 4 | h[20] >> 4;
+        int bits = (((h[20] & 1) << 4) | (h[21] >> 4)) + 1;
+        if (block > 4608 || rate > 48000) return "hi-res FLAC " + String(rate / 1000) + "kHz " + bits + "-bit";
+    }
+    if (e == "mp3" && n > 8 && !memcmp(h + 4, "ftyp", 4)) return "really an M4A file";
+    return "";
+}
+void fail(const String& path, const char* what) {
+    String d = describe(path, kind);
+    if (!d.length()) d = kind == "ogg" && freeAtStart < 165000 ? String("OGG needs 160K, had ") + freeAtStart / 1024 + "K"
+                                                              : String(what) + " (" + freeAtStart / 1024 + "K, " + blockAtStart / 1024 + "K)";
+    reason = d;
+}
+String current;
 
 void release() {                 // call with lock held
     if (gen) { if (gen->isRunning()) gen->stop(); delete gen; gen = nullptr; }
@@ -68,8 +99,9 @@ void task(void*) {
                 out->push();
                 while (M5Cardputer.Speaker.isPlaying(0)) vTaskDelay(1);
                 bool silent = out->frames == 0;      // decoder gave up before any sound
+                if (silent) { mem::mark("no sound"); mem::snapshot(); }
                 release();
-                if (silent) failed = true; else finished = true;
+                if (silent) { fail(current, "no sound decoded"); failed = true; } else finished = true;
             }
         }
         xSemaphoreGive(lock);
@@ -97,7 +129,10 @@ bool play(const String& path, uint32_t fromByte, uint32_t fromSec) {
     finished = false; failed = false; prog = 0; out->frames = 0; bytePos = 0; baseSec = 0;
     String e = ext(path);
     freeMemoryFor(e);
+    current = path; kind = e; reason = ""; freeAtStart = ESP.getFreeHeap(); blockAtStart = ESP.getMaxAllocHeap();
+    mem::mark(("play " + e).c_str());
     if (ESP.getFreeHeap() < 45000) {                // decoders crash when starved
+        reason = "low memory (" + String(freeAtStart / 1024) + "K)";
         failed = true;
         xSemaphoreGive(lock);
         return false;
@@ -112,7 +147,7 @@ bool play(const String& path, uint32_t fromByte, uint32_t fromSec) {
             else src->seek(0, SEEK_SET);
             gen = new AudioGeneratorMP3();
         }
-        else if (e == "flac") gen = new AudioGeneratorFLAC();
+        else if (e == "flac") gen = new FlacLite();
         else if (e == "ogg")  gen = new AudioGeneratorVorbis();
         else if (e == "aac")  gen = new AudioGeneratorAAC();
         else                  gen = new AudioGeneratorWAV();
@@ -121,10 +156,19 @@ bool play(const String& path, uint32_t fromByte, uint32_t fromSec) {
         if (ok && fromByte > 32768 && fromByte < src->getSize()) {
             uint32_t at = (fromByte - 16384) & ~3u;
             if (e == "wav") at += 44 & 3;
-            if (src->seek(at, SEEK_SET)) { baseSec = fromSec; bytePos = at; }
+            if (e == "flac") { static_cast<FlacLite*>(gen)->seekTo(at); baseSec = fromSec; bytePos = at; }
+            else if (src->seek(at, SEEK_SET)) { baseSec = fromSec; bytePos = at; }
         }
     }
-    if (ok) isLoaded = true; else { release(); failed = true; }
+    mem::mark(ok ? "decoder ready" : "decoder refused");
+    if (ok) isLoaded = true;
+    else {
+        mem::snapshot();
+        bool opened = src->isOpen();
+        release();
+        fail(path, opened ? "decoder couldn't start" : "can't open the file");
+        failed = true;
+    }
     xSemaphoreGive(lock);
     return ok;
 }
@@ -133,6 +177,7 @@ void togglePause() { if (isLoaded) isPaused = !isPaused; }
 bool playing() { return isLoaded; }
 bool paused() { return isPaused; }
 bool takeFinished() { bool f = finished; finished = false; return f; }
+String why() { return reason; }
 bool takeError() { bool f = failed; failed = false; return f; }
 float progress() { return prog; }
 uint32_t elapsedSec() { return baseSec + out->seconds(); }

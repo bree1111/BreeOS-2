@@ -1,4 +1,5 @@
 #include "core.h"
+#include "memreport.h"
 #include "audio.h"
 #include "art.h"
 #include "extras.h"
@@ -72,6 +73,7 @@ struct Music : App {
     bool now = false, shuffle = false, repeat = false, mine = false;
     int cur = -1;
     String problem;                  // why the last track didn't play
+    bool resumed = false;            // started part-way through
     int sleepMin = 0;                // 0 = no sleep timer
     uint32_t sleepAt = 0;
     float slide = 0, spin = 0, t = 0;
@@ -154,6 +156,7 @@ struct Music : App {
         cur = (i + (int)queue.size()) % queue.size();
         t = 0; mine = true;
         problem = "";
+        resumed = fromByte > 0;
         net::stopSync();             // Wi-Fi takes memory the decoder needs
         audio::stop();               // free the card while the picture is read
         loadCover(queue[cur]);
@@ -255,8 +258,12 @@ struct Music : App {
         if (mine) {
             if (audio::takeFinished()) { if (repeat) play(cur); else step(1); }
             else if (audio::takeError() && cur >= 0) {     // stop here; never skip through the library
-                problem = "Can't play, free RAM " + String(ESP.getFreeHeap() / 1024) + "K";
+              if (resumed) play(cur);                      // resume point didn't work: start the song over
+              else {
+                problem = audio::why();
+                mem::write(SD);                           // /memory.txt for troubleshooting
                 toast(problem);
+              }
             }
             if (sleepMin && (int32_t)(millis() - sleepAt) >= 0) {
                 sleepMin = 0;
@@ -400,6 +407,11 @@ struct Recorder : App {
         while (M5Cardputer.Mic.isRecording()) delay(1);
         bytes -= std::min<uint32_t>(bytes, 3 * N * 2);      // last ~0.2 s, plus the unwritten buffers
         M5Cardputer.Mic.end();
+        // Mic.end() powers the whole audio chip down and the amplifier then hums:
+        // bring the speaker side back and push a little silence through it
+        audio::speakerOn();
+        static const int16_t quiet[512] = {0};
+        M5Cardputer.Speaker.playRaw(quiet, 512, RATE, false, 1, 0);
         header(); f.close();
         free(buf); buf = nullptr; rec = false;
         refresh();

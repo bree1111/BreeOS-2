@@ -14,6 +14,7 @@ void togglePause();
 bool playing();                  // a file is loaded (possibly paused)
 bool paused();
 bool takeFinished();             // true once after a track ends by itself
+String why();                  // reason for the last takeError()
 bool takeError();                // true once if a file could not be decoded
 float progress();                // 0..1, by file position
 uint32_t elapsedSec();

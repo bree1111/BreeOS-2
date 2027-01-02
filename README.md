@@ -88,6 +88,7 @@ Folders are created automatically.
 | Del, twice | Delete the selected item |
 | G0 | Sleep or wake |
 | Ctrl + P | Screenshot, saved to `/screenshots` as BMP |
+| Ctrl + M | Memory report, saved to `/memory.txt` (also written when a song fails) |
 
 - On the home screen, start typing to search apps, songs, contacts, to-dos and notes.
 - While typing text, hold **Fn** with `;` `.` `,` `/` to move the cursor.
